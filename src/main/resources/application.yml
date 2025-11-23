@@ -1,0 +1,509 @@
+# ============================================================================
+# DISCOVERY SERVICE - MAIN CONFIGURATION
+# ============================================================================
+# For LOCAL DEVELOPMENT - All values have defaults
+# Override via environment variables in production
+# ============================================================================
+
+# ============================================================================
+# SERVER CONFIGURATION
+# ============================================================================
+server:
+  # Server port
+  port: ${SERVER_PORT:8080}
+  
+  # Graceful shutdown
+  shutdown: ${SERVER_SHUTDOWN:graceful}
+  
+  # Compression
+  compression:
+    enabled: ${SERVER_COMPRESSION_ENABLED:true}
+    mime-types: ${SERVER_COMPRESSION_MIME_TYPES:text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json,application/xml}
+    min-response-size: ${SERVER_COMPRESSION_MIN_SIZE:1024}
+  
+  # Error handling
+  error:
+    include-message: ${SERVER_ERROR_INCLUDE_MESSAGE:always}
+    include-binding-errors: ${SERVER_ERROR_INCLUDE_BINDING_ERRORS:always}
+    include-stacktrace: ${SERVER_ERROR_INCLUDE_STACKTRACE:never}
+    include-exception: ${SERVER_ERROR_INCLUDE_EXCEPTION:false}
+  
+  # Forward headers (for proxy/load balancer)
+  forward-headers-strategy: ${SERVER_FORWARD_HEADERS_STRATEGY:framework}
+
+# ============================================================================
+# SPRING CONFIGURATION
+# ============================================================================
+spring:
+  application:
+    name: ${SPRING_APPLICATION_NAME:discovery-service}
+  
+  # Lifecycle
+  lifecycle:
+    timeout-per-shutdown-phase: ${SPRING_LIFECYCLE_TIMEOUT:30s}
+  
+  # Jackson JSON Configuration
+  jackson:
+    serialization:
+      write-dates-as-timestamps: ${JACKSON_WRITE_DATES_AS_TIMESTAMPS:false}
+      indent-output: ${JACKSON_INDENT_OUTPUT:true}
+      fail-on-empty-beans: ${JACKSON_FAIL_ON_EMPTY_BEANS:false}
+    time-zone: ${JACKSON_TIMEZONE:UTC}
+    default-property-inclusion: ${JACKSON_PROPERTY_INCLUSION:non_null}
+    deserialization:
+      fail-on-unknown-properties: ${JACKSON_FAIL_ON_UNKNOWN_PROPERTIES:false}
+  
+  # Banner
+  banner:
+    location: ${SPRING_BANNER_LOCATION:classpath:banner.txt}
+  
+  # Main
+  main:
+    banner-mode: ${SPRING_BANNER_MODE:console}
+    allow-bean-definition-overriding: ${SPRING_ALLOW_BEAN_OVERRIDE:false}
+  
+  # Cloud Configuration
+  cloud:
+    # Kubernetes - DISABLED for local development
+    kubernetes:
+      enabled: ${SPRING_CLOUD_KUBERNETES_ENABLED:false}
+      reload:
+        enabled: ${SPRING_CLOUD_KUBERNETES_RELOAD_ENABLED:false}
+      discovery:
+        enabled: ${SPRING_CLOUD_KUBERNETES_DISCOVERY_ENABLED:false}
+      config:
+        enabled: ${SPRING_CLOUD_KUBERNETES_CONFIG_ENABLED:false}
+      secrets:
+        enabled: ${SPRING_CLOUD_KUBERNETES_SECRETS_ENABLED:false}
+    
+    # Service Discovery
+    discovery:
+      enabled: ${SPRING_CLOUD_DISCOVERY_ENABLED:false}
+    
+    # Load Balancer
+    loadbalancer:
+      enabled: ${SPRING_CLOUD_LOADBALANCER_ENABLED:true}
+      retry:
+        enabled: ${SPRING_CLOUD_LOADBALANCER_RETRY_ENABLED:true}
+      health-check:
+        interval: ${SPRING_CLOUD_LOADBALANCER_HEALTH_CHECK_INTERVAL:30s}
+
+# ============================================================================
+# MANAGEMENT & ACTUATOR
+# ============================================================================
+management:
+  # Server configuration (separate from main app)
+  server:
+    port: ${MANAGEMENT_SERVER_PORT:8080}
+    base-path: ${MANAGEMENT_SERVER_BASE_PATH:/}
+  
+  # Endpoints
+  # include: ${MANAGEMENT_ENDPOINTS_WEB_INCLUDE:*} to expose all
+  endpoints:
+    web:
+      exposure:
+        include: ${MANAGEMENT_ENDPOINTS_WEB_INCLUDE:health,info,metrics,prometheus,env,loggers,mappings}
+        exclude: ${MANAGEMENT_ENDPOINTS_WEB_EXCLUDE:}
+      base-path: ${MANAGEMENT_ENDPOINTS_BASE_PATH:/actuator}
+    enabled-by-default: ${MANAGEMENT_ENDPOINTS_ENABLED_BY_DEFAULT:true}
+  
+  # Health endpoint
+  endpoint:
+    health:
+      enabled: ${MANAGEMENT_HEALTH_ENABLED:true}
+      show-details: ${MANAGEMENT_HEALTH_SHOW_DETAILS:always}
+      show-components: ${MANAGEMENT_HEALTH_SHOW_COMPONENTS:always}
+      probes:
+        enabled: ${MANAGEMENT_HEALTH_PROBES_ENABLED:true}
+      validate-group-membership: ${MANAGEMENT_HEALTH_VALIDATE_GROUP:false}
+      group:
+        # Readiness probe
+        readiness:
+          include: ${MANAGEMENT_HEALTH_READINESS_INCLUDE:readinessState,diskSpace}
+          show-details: ${MANAGEMENT_HEALTH_READINESS_SHOW_DETAILS:always}
+        # Liveness probe
+        liveness:
+          include: ${MANAGEMENT_HEALTH_LIVENESS_INCLUDE:livenessState,ping}
+          show-details: ${MANAGEMENT_HEALTH_LIVENESS_SHOW_DETAILS:always}
+    
+    # Info endpoint
+    info:
+      enabled: ${MANAGEMENT_INFO_ENABLED:true}
+    
+    # Metrics endpoint
+    metrics:
+      enabled: ${MANAGEMENT_METRICS_ENABLED:true}
+    
+    # Prometheus endpoint
+    prometheus:
+      enabled: ${MANAGEMENT_PROMETHEUS_ENABLED:true}
+    
+    # Environment endpoint
+    env:
+      enabled: ${MANAGEMENT_ENV_ENABLED:true}
+      show-values: ${MANAGEMENT_ENV_SHOW_VALUES:when-authorized}
+    
+    # Loggers endpoint
+    loggers:
+      enabled: ${MANAGEMENT_LOGGERS_ENABLED:true}
+
+    # Mappings
+    mappings:
+      enabled: true
+    
+    # Beans
+    beans:
+      enabled: true
+    
+    # Conditions
+    conditions:
+      enabled: true
+    
+    # configprops
+    configprops:
+      enabled: true
+      show-values: always  # Change to 'when-authorized' for production
+    
+    # threaddump
+    threaddump:
+      enabled: true
+    
+    # heapdump
+    heapdump:
+      enabled: true
+    
+    # caches
+    caches:
+      enabled: true
+    
+    # scheduledtasks
+    scheduledtasks:
+      enabled: true
+    
+    # # HTTP Trace (requires HttpTraceRepository)
+    # httptrace:
+    #   enabled: true
+    
+    # # Shutdown (dangerous - keep disabled)
+    # shutdown:
+    #   enabled: false
+  
+  # Health indicators
+  health:
+    # Disk space
+    diskspace:
+      enabled: ${MANAGEMENT_HEALTH_DISKSPACE_ENABLED:true}
+      threshold: ${MANAGEMENT_HEALTH_DISKSPACE_THRESHOLD:100MB}
+      path: ${MANAGEMENT_HEALTH_DISKSPACE_PATH:.}
+    
+    # Kubernetes (disabled for local)
+    kubernetes:
+      enabled: ${MANAGEMENT_HEALTH_KUBERNETES_ENABLED:false}
+    
+    # Ping
+    ping:
+      enabled: ${MANAGEMENT_HEALTH_PING_ENABLED:true}
+    
+    # Liveness state
+    livenessState:
+      enabled: ${MANAGEMENT_HEALTH_LIVENESS_STATE_ENABLED:true}
+    
+    # Readiness state
+    readinessState:
+      enabled: ${MANAGEMENT_HEALTH_READINESS_STATE_ENABLED:true}
+  
+  # Metrics
+  metrics:
+    tags:
+      application: ${spring.application.name}
+      environment: ${ENVIRONMENT:local}
+      region: ${REGION:local}
+      instance: ${HOSTNAME:localhost}
+    
+    # Distribution
+    distribution:
+      percentiles-histogram:
+        http.server.requests: ${METRICS_PERCENTILES_HISTOGRAM_HTTP:true}
+      percentiles:
+        http.server.requests: ${METRICS_PERCENTILES_HTTP:0.5,0.95,0.99}
+      slo:
+        http.server.requests: ${METRICS_SLO_HTTP:100ms,200ms,500ms,1s,2s}
+    
+    # Prometheus export
+    export:
+      prometheus:
+        enabled: ${METRICS_PROMETHEUS_ENABLED:true}
+        descriptions: ${METRICS_PROMETHEUS_DESCRIPTIONS:true}
+        step: ${METRICS_PROMETHEUS_STEP:1m}
+  
+  # Info
+  info:
+    env:
+      enabled: ${MANAGEMENT_INFO_ENV_ENABLED:true}
+    java:
+      enabled: ${MANAGEMENT_INFO_JAVA_ENABLED:true}
+    os:
+      enabled: ${MANAGEMENT_INFO_OS_ENABLED:true}
+    git:
+      mode: ${MANAGEMENT_INFO_GIT_MODE:simple}
+      enabled: ${MANAGEMENT_INFO_GIT_ENABLED:true}
+    build:
+      enabled: ${MANAGEMENT_INFO_BUILD_ENABLED:true}
+
+# ============================================================================
+# APPLICATION INFO (shown in /actuator/info)
+# ============================================================================
+info:
+  app:
+    name: ${spring.application.name}
+    description: ${INFO_APP_DESCRIPTION:Kubernetes Service Discovery and Configuration Hub}
+    version: ${INFO_APP_VERSION:1.0.0}
+    encoding: ${INFO_APP_ENCODING:UTF-8}
+    java:
+      version: ${java.version}
+      vendor: ${java.vendor}
+    spring:
+      boot:
+        version: ${spring-boot.version}
+  
+  company:
+    name: ${INFO_COMPANY_NAME:AdyCode}
+    website: ${INFO_COMPANY_WEBSITE:https://adycode.com}
+    email: ${INFO_COMPANY_EMAIL:info@adycode.com}
+  
+  build:
+    artifact: ${INFO_BUILD_ARTIFACT:discovery-service}
+    group: ${INFO_BUILD_GROUP:com.adycode}
+
+# ============================================================================
+# RESILIENCE4J - Circuit Breaker & Retry
+# ============================================================================
+resilience4j:
+  # Circuit Breaker
+  circuitbreaker:
+    configs:
+      default:
+        # Circuit breaker config
+        sliding-window-size: ${RESILIENCE_CB_SLIDING_WINDOW_SIZE:10}
+        sliding-window-type: ${RESILIENCE_CB_SLIDING_WINDOW_TYPE:COUNT_BASED}
+        minimum-number-of-calls: ${RESILIENCE_CB_MIN_CALLS:5}
+        permitted-number-of-calls-in-half-open-state: ${RESILIENCE_CB_HALF_OPEN_CALLS:3}
+        automatic-transition-from-open-to-half-open-enabled: ${RESILIENCE_CB_AUTO_TRANSITION:true}
+        wait-duration-in-open-state: ${RESILIENCE_CB_WAIT_DURATION:10s}
+        failure-rate-threshold: ${RESILIENCE_CB_FAILURE_RATE:50}
+        slow-call-rate-threshold: ${RESILIENCE_CB_SLOW_CALL_RATE:50}
+        slow-call-duration-threshold: ${RESILIENCE_CB_SLOW_CALL_DURATION:2s}
+        record-exceptions: ${RESILIENCE_CB_RECORD_EXCEPTIONS:}
+        ignore-exceptions: ${RESILIENCE_CB_IGNORE_EXCEPTIONS:}
+    
+    instances:
+      discoveryService:
+        base-config: default
+  
+  # Retry
+  retry:
+    configs:
+      default:
+        max-attempts: ${RESILIENCE_RETRY_MAX_ATTEMPTS:3}
+        wait-duration: ${RESILIENCE_RETRY_WAIT_DURATION:1s}
+        enable-exponential-backoff: ${RESILIENCE_RETRY_EXPONENTIAL_BACKOFF:true}
+        exponential-backoff-multiplier: ${RESILIENCE_RETRY_BACKOFF_MULTIPLIER:2}
+        retry-exceptions: ${RESILIENCE_RETRY_EXCEPTIONS:}
+        ignore-exceptions: ${RESILIENCE_RETRY_IGNORE_EXCEPTIONS:}
+    
+    instances:
+      discoveryService:
+        base-config: default
+  
+  # Time Limiter
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: ${RESILIENCE_TIMELIMITER_TIMEOUT:5s}
+        cancel-running-future: ${RESILIENCE_TIMELIMITER_CANCEL_FUTURE:true}
+    
+    instances:
+      discoveryService:
+        base-config: default
+
+# ============================================================================
+# LOGGING CONFIGURATION
+# ============================================================================
+logging:
+  # Log levels
+  level:
+    root: ${LOGGING_LEVEL_ROOT:INFO}
+    com.adycode: ${LOGGING_LEVEL_APP:DEBUG}
+    org.springframework: ${LOGGING_LEVEL_SPRING:INFO}
+    org.springframework.web: ${LOGGING_LEVEL_SPRING_WEB:INFO}
+    org.springframework.security: ${LOGGING_LEVEL_SPRING_SECURITY:INFO}
+    org.springframework.cloud: ${LOGGING_LEVEL_SPRING_CLOUD:INFO}
+    org.springframework.cloud.kubernetes: ${LOGGING_LEVEL_SPRING_CLOUD_K8S:INFO}
+    io.kubernetes: ${LOGGING_LEVEL_K8S_CLIENT:WARN}
+  
+  # Pattern
+  pattern:
+    console: ${LOGGING_PATTERN_CONSOLE:%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %highlight(%-5level) %cyan(%logger{36}) - %msg%n}
+    file: ${LOGGING_PATTERN_FILE:%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n}
+    dateformat: ${LOGGING_PATTERN_DATEFORMAT:yyyy-MM-dd HH:mm:ss.SSS}
+  
+  # File logging
+  file:
+    name: ${LOGGING_FILE_NAME:logs/discovery-service.log}
+    max-size: ${LOGGING_FILE_MAX_SIZE:10MB}
+    max-history: ${LOGGING_FILE_MAX_HISTORY:7}
+    total-size-cap: ${LOGGING_FILE_TOTAL_SIZE_CAP:100MB}
+  
+  # Logback configuration
+  logback:
+    rollingpolicy:
+      max-file-size: ${LOGGING_FILE_MAX_SIZE:10MB}
+      max-history: ${LOGGING_FILE_MAX_HISTORY:7}
+      total-size-cap: ${LOGGING_FILE_TOTAL_SIZE_CAP:100MB}
+      file-name-pattern: ${LOGGING_LOGBACK_FILE_NAME_PATTERN:logs/discovery-service-%d{yyyy-MM-dd}.%i.log}
+
+# ============================================================================
+# CUSTOM APPLICATION PROPERTIES
+# ============================================================================
+discovery:
+  # Enable/disable discovery features
+  enabled: ${DISCOVERY_ENABLED:false}
+  
+  # Kubernetes namespace to monitor
+  namespace: ${DISCOVERY_NAMESPACE:default}
+  
+  # Service labels for discovery filtering
+  service-labels:
+    spring-boot: ${DISCOVERY_LABEL_SPRING_BOOT:true}
+    discovery: ${DISCOVERY_LABEL_DISCOVERY:enabled}
+  
+  # Discovery refresh interval in seconds
+  refresh-interval: ${DISCOVERY_REFRESH_INTERVAL:30}
+  
+  # Health check configuration
+  health-check:
+    enabled: ${DISCOVERY_HEALTH_CHECK_ENABLED:true}
+    interval: ${DISCOVERY_HEALTH_CHECK_INTERVAL:10}
+    timeout: ${DISCOVERY_HEALTH_CHECK_TIMEOUT:3}
+    path: ${DISCOVERY_HEALTH_CHECK_PATH:/actuator/health}
+  
+  # Load balancer configuration
+  load-balancer:
+    enabled: ${DISCOVERY_LB_ENABLED:true}
+    strategy: ${DISCOVERY_LB_STRATEGY:ROUND_ROBIN}
+    max-retries: ${DISCOVERY_LB_MAX_RETRIES:3}
+
+# ============================================================================
+# CORS CONFIGURATION (if needed)
+# ============================================================================
+cors:
+  enabled: ${CORS_ENABLED:false}
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:4200}
+  allowed-methods: ${CORS_ALLOWED_METHODS:GET,POST,PUT,DELETE,OPTIONS,PATCH}
+  allowed-headers: ${CORS_ALLOWED_HEADERS:*}
+  exposed-headers: ${CORS_EXPOSED_HEADERS:Authorization,Content-Type}
+  allow-credentials: ${CORS_ALLOW_CREDENTIALS:true}
+  max-age: ${CORS_MAX_AGE:3600}
+
+# ============================================================================
+# ENVIRONMENT-SPECIFIC PROFILES
+# ============================================================================
+---
+# ============================================================================
+# DEV PROFILE (Local Development)
+# ============================================================================
+spring:
+  config:
+    activate:
+      on-profile: dev
+  cloud:
+    kubernetes:
+      enabled: false
+    discovery:
+      enabled: false
+
+
+# Override for dev
+logging:
+  level:
+    root: INFO
+    com.adycode: DEBUG
+    org.springframework.web: DEBUG
+
+discovery:
+  enabled: false
+
+management:
+  health:
+    kubernetes:
+      enabled: false
+
+---
+# ============================================================================
+# TEST PROFILE (Testing)
+# ============================================================================
+spring:
+  config:
+    activate:
+      on-profile: test
+  cloud:
+    kubernetes:
+      enabled: false
+    discovery:
+      enabled: false
+
+# Override for tests
+logging:
+  level:
+    root: WARN
+    com.adycode: DEBUG
+    org.springframework: WARN
+
+discovery:
+  enabled: false
+
+management:
+  health:
+    kubernetes:
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+---
+# ============================================================================
+# KUBERNETES PROFILE (Production in K8s)
+# ============================================================================
+spring:
+  config:
+    activate:
+      on-profile: kubernetes
+  # Enable K8s features
+  cloud:
+    kubernetes:
+      enabled: true
+    discovery:
+      enabled: true
+
+# Override for kubernetes
+logging:
+  level:
+    root: WARN
+    com.adycode: INFO
+    org.springframework: WARN
+
+
+discovery:
+  enabled: true
+  namespace: ${KUBERNETES_NAMESPACE:adycode-microservices}
+
+management:
+  health:
+    kubernetes:
+      enabled: true
+  endpoint:
+    health:
+      group:
+        readiness:
+          include: readinessState,kubernetes,diskSpace

@@ -1,0 +1,65 @@
+# # k8s/discovery-service/networkpolicy.yaml
+# apiVersion: networking.k8s.io/v1
+# kind: NetworkPolicy
+# metadata:
+#   name: discovery-service-netpol
+#   namespace: adycode-microservices
+# spec:
+#   podSelector:
+#     matchLabels:
+#       app: discovery-service
+  
+#   policyTypes:
+#     - Ingress
+#     - Egress
+  
+#   # Allow incoming traffic
+#   ingress:
+#     # From other pods in same namespace
+#     - from:
+#         - namespaceSelector:
+#             matchLabels:
+#               name: adycode-microservices
+#       ports:
+#         - protocol: TCP
+#           port: 8080
+    
+#     # From ingress controller
+#     - from:
+#         - namespaceSelector:
+#             matchLabels:
+#               name: ingress-nginx
+#       ports:
+#         - protocol: TCP
+#           port: 8080
+  
+#   # Allow outgoing traffic
+#   egress:
+#     # To Kubernetes API
+#     - to:
+#         - namespaceSelector:
+#             matchLabels:
+#               name: kube-system
+#       ports:
+#         - protocol: TCP
+#           port: 443
+    
+#     # To other services in namespace
+#     - to:
+#         - namespaceSelector:
+#             matchLabels:
+#               name: adycode-microservices
+#       ports:
+#         - protocol: TCP
+#           port: 80
+#         - protocol: TCP
+#           port: 8080
+    
+#     # DNS
+#     - to:
+#         - namespaceSelector:
+#             matchLabels:
+#               name: kube-system
+#       ports:
+#         - protocol: UDP
+#           port: 53

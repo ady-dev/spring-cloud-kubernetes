@@ -1,0 +1,13 @@
+# k8s/discovery-service/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: discovery-service-pdb
+  namespace: adycode-microservices
+  labels:
+    app: discovery-service
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: discovery-service

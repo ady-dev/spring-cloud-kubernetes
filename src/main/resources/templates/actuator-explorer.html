@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Actuator Explorer</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/css/bootstrap.min.css}">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+        }
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .endpoint-item {
+            padding: 15px;
+            border-bottom: 1px solid #e9ecef;
+            transition: background-color 0.3s;
+        }
+        .endpoint-item:hover {
+            background-color: #f8f9fa;
+        }
+        .endpoint-link {
+            text-decoration: none;
+            color: #667eea;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h3>🔍 Actuator Explorer</h3>
+                <p class="mb-0">Total Endpoints: <span th:text="${totalEndpoints}"></span></p>
+            </div>
+            <div class="card-body p-0">
+                <div th:each="endpoint : ${endpoints}" class="endpoint-item">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <strong th:text="${endpoint}"></strong>
+                        </div>
+                        <div class="col-md-6 text-end">
+                            <a th:href="@{/actuator/{endpoint}(endpoint=${endpoint})}" 
+                               target="_blank" 
+                               class="btn btn-sm btn-outline-primary endpoint-link">
+                                View →
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="text-center mt-3">
+            <a href="/dashboard" class="btn btn-light">← Back to Dashboard</a>
+        </div>
+    </div>
+</body>
+</html>

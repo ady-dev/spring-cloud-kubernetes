@@ -1,0 +1,57 @@
+# ============================================================================
+# BOOTSTRAP CONFIGURATION
+# Only used when running in Kubernetes
+# ============================================================================
+spring:
+  application:
+    name: ${SPRING_APPLICATION_NAME:discovery-service}
+  
+  # Only activate this config in kubernetes profile
+  config:
+    activate:
+      on-profile: kubernetes
+  
+  cloud:
+    kubernetes:
+      # Enable Kubernetes integration
+      enabled: ${SPRING_CLOUD_KUBERNETES_ENABLED:true}
+      
+      # Reload configuration on changes
+      reload:
+        enabled: ${SPRING_CLOUD_KUBERNETES_RELOAD_ENABLED:true}
+        mode: ${SPRING_CLOUD_KUBERNETES_RELOAD_MODE:event}
+        strategy: ${SPRING_CLOUD_KUBERNETES_RELOAD_STRATEGY:refresh}
+        period: ${SPRING_CLOUD_KUBERNETES_RELOAD_PERIOD:5000}
+        monitoring-config-maps: ${SPRING_CLOUD_KUBERNETES_RELOAD_MONITORING_CONFIGMAPS:true}
+        monitoring-secrets: ${SPRING_CLOUD_KUBERNETES_RELOAD_MONITORING_SECRETS:true}
+      
+      # Configuration from ConfigMap
+      config:
+        enabled: ${SPRING_CLOUD_KUBERNETES_CONFIG_ENABLED:true}
+        name: ${SPRING_CLOUD_KUBERNETES_CONFIG_NAME:discovery-service-config}
+        namespace: ${KUBERNETES_NAMESPACE:default}
+        sources:
+          - name: ${SPRING_CLOUD_KUBERNETES_CONFIG_NAME:discovery-service-config}
+            namespace: ${KUBERNETES_NAMESPACE:default}
+          - name: common-config
+            namespace: ${KUBERNETES_NAMESPACE:default}
+      
+      # Secrets Management
+      secrets:
+        enabled: ${SPRING_CLOUD_KUBERNETES_SECRETS_ENABLED:true}
+        name: ${SPRING_CLOUD_KUBERNETES_SECRETS_NAME:discovery-service-secrets}
+        namespace: ${KUBERNETES_NAMESPACE:default}
+        sources:
+          - name: ${SPRING_CLOUD_KUBERNETES_SECRETS_NAME:discovery-service-secrets}
+          - name: common-secrets
+      
+      # Service Discovery
+      discovery:
+        enabled: ${SPRING_CLOUD_KUBERNETES_DISCOVERY_ENABLED:true}
+        all-namespaces: ${SPRING_CLOUD_KUBERNETES_DISCOVERY_ALL_NAMESPACES:false}
+        service-labels:
+          spring-boot: "true"
+          discovery: "enabled"
+        wait-cache-ready: ${SPRING_CLOUD_KUBERNETES_DISCOVERY_WAIT_CACHE:true}
+        cache-loading-timeout-seconds: ${SPRING_CLOUD_KUBERNETES_DISCOVERY_CACHE_TIMEOUT:60}
+        include-not-ready-addresses: ${SPRING_CLOUD_KUBERNETES_DISCOVERY_INCLUDE_NOT_READY:false}

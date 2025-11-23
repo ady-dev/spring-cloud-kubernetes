@@ -1,0 +1,178 @@
+# k8s/discovery-service/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: discovery-service
+  namespace: adycode-microservices
+  labels:
+    app: discovery-service
+    version: v1
+    component: discovery
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: discovery-service
+  template:
+    metadata:
+      labels:
+        app: discovery-service
+        version: v1
+        spring-boot: "true"
+        discovery: "enabled"
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/actuator/prometheus"
+    spec:
+      serviceAccountName: discovery-service-sa
+      
+      # Init containers (optional - for dependency checks)
+      initContainers:
+        - name: wait-for-k8s-api
+          image: busybox:1.36
+          command: ['sh', '-c', 'until nslookup kubernetes.default.svc.cluster.local; do echo waiting for k8s api; sleep 2; done']
+      
+      containers:
+        - name: discovery-service
+          image: adycode/discovery-service:1.0.0
+          imagePullPolicy: IfNotPresent
+          
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          
+          env:
+            # Spring Profile
+            - name: SPRING_PROFILES_ACTIVE
+              value: "kubernetes"
+            
+            # Kubernetes namespace
+            - name: KUBERNETES_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            
+            # Pod name
+            - name: HOSTNAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            
+            # Pod IP
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            
+            # From ConfigMap
+            - name: DISCOVERY_NAMESPACE
+              valueFrom:
+                configMapKeyRef:
+                  name: discovery-service-config
+                  key: namespace
+                  optional: true
+            
+            # From Secret
+            - name: API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: discovery-service-secrets
+                  key: api-key
+                  optional: true
+            
+            # JVM Options
+            - name: JAVA_OPTS
+              value: "-Xms256m -Xmx512m -XX:+UseG1GC -XX:MaxGCPauseMillis=200"
+          
+          # Resource limits
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          
+          # Liveness probe
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+              scheme: HTTP
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            timeoutSeconds: 5
+            successThreshold: 1
+            failureThreshold: 3
+          
+          # Readiness probe
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+              scheme: HTTP
+            initialDelaySeconds: 30
+            periodSeconds: 5
+            timeoutSeconds: 3
+            successThreshold: 1
+            failureThreshold: 3
+          
+          # Startup probe (for slow-starting apps)
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 30
+          
+          # Volume mounts
+          volumeMounts:
+            - name: config
+              mountPath: /app/config
+              readOnly: true
+            - name: secrets
+              mountPath: /app/secrets
+              readOnly: true
+            - name: logs
+              mountPath: /app/logs
+      
+      # Volumes
+      volumes:
+        - name: config
+          configMap:
+            name: discovery-service-config
+        - name: secrets
+          secret:
+            secretName: discovery-service-secrets
+        - name: logs
+          emptyDir: {}
+      
+      # Pod affinity (spread pods across nodes)
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: app
+                      operator: In
+                      values:
+                        - discovery-service
+                topologyKey: kubernetes.io/hostname
+      
+      # Tolerations (optional)
+      tolerations:
+        - key: "node.kubernetes.io/not-ready"
+          operator: "Exists"
+          effect: "NoExecute"
+          tolerationSeconds: 300

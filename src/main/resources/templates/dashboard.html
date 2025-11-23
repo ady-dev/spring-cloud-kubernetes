@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Discovery Service Dashboard</title>
+    
+    <!-- Bootstrap CSS -->
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/css/bootstrap.min.css}">
+    
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .navbar {
+            background: rgba(255, 255, 255, 0.95) !important;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .container-main {
+            margin-top: 30px;
+        }
+        
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            transition: transform 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+        
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px 15px 0 0 !important;
+            font-weight: 600;
+            padding: 15px 20px;
+        }
+        
+        .stats-card {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .stats-number {
+            font-size: 3rem;
+            font-weight: 700;
+            color: #667eea;
+        }
+        
+        .stats-label {
+            font-size: 1rem;
+            color: #6c757d;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .service-item {
+            padding: 15px;
+            border-bottom: 1px solid #e9ecef;
+            transition: background-color 0.3s ease;
+        }
+        
+        .service-item:last-child {
+            border-bottom: none;
+        }
+        
+        .service-item:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .badge-status {
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+        
+        .status-up {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .status-down {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        
+        .refresh-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            font-size: 1.5rem;
+            cursor: pointer;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+        
+        .refresh-btn:hover {
+            transform: scale(1.1) rotate(180deg);
+        }
+        
+        .timestamp {
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+        
+        .instance-badge {
+            background-color: #e7f3ff;
+            color: #004085;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-light">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/dashboard">
+                <strong>🔍 Discovery Service</strong>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/actuator-explorer">ALL Actuator Explorer</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/actuator/health" target="_blank">Health</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/actuator/metrics" target="_blank">Metrics</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/dashboard/about">About</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container container-main">
+        <!-- Error Alert -->
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <strong>Error!</strong> <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="card stats-card">
+                    <div class="stats-number" th:text="${totalServices ?: 0}">0</div>
+                    <div class="stats-label">Total Services</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card stats-card">
+                    <div class="stats-number" th:text="${stats?.totalCalls ?: 0}">0</div>
+                    <div class="stats-label">Total API Calls</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card stats-card">
+                    <div class="stats-number" th:text="${stats?.totalServices ?: 0}">0</div>
+                    <div class="stats-label">Cached Services</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Services List -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    📋 Registered Services
+                    <span class="timestamp float-end" th:text="${'Last Updated: ' + timestamp}"></span>
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <div th:if="${services.isEmpty()}" class="p-4 text-center text-muted">
+                    <h5>No services discovered</h5>
+                    <p>No services are currently registered in the discovery system.</p>
+                </div>
+                
+                <div th:each="service : ${services}" class="service-item">
+                    <div class="row align-items-center">
+                        <div class="col-md-5">
+                            <h6 class="mb-1">
+                                <a th:href="@{/dashboard/service/{name}(name=${service.name})}" 
+                                   th:text="${service.name}" 
+                                   class="text-decoration-none">
+                                </a>
+                            </h6>
+                        </div>
+                        <div class="col-md-3">
+                            <span class="instance-badge" th:text="${service.instanceCount + ' instance(s)'}"></span>
+                        </div>
+                        <div class="col-md-2">
+                            <span class="badge-status"
+                                  th:classappend="${service.status == 'UP' ? 'status-up' : 'status-down'}"
+                                  th:text="${service.status}">
+                            </span>
+                        </div>
+                        <div class="col-md-2 text-end">
+                            <a th:href="@{/dashboard/service/{name}(name=${service.name})}" 
+                               class="btn btn-sm btn-outline-primary">
+                                Details →
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Links -->
+        <div class="row mt-4">
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h6>🏥 Health Check</h6>
+                        <a href="/actuator/health" target="_blank" class="btn btn-sm btn-outline-success">
+                            View Status
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h6>📊 Metrics</h6>
+                        <a href="/actuator/metrics" target="_blank" class="btn btn-sm btn-outline-info">
+                            View Metrics
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h6>📈 Prometheus</h6>
+                        <a href="/actuator/prometheus" target="_blank" class="btn btn-sm btn-outline-warning">
+                            View Endpoint
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h6>ℹ️ Info</h6>
+                        <a href="/actuator/info" target="_blank" class="btn btn-sm btn-outline-secondary">
+                            View Info
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Refresh Button -->
+    <button class="refresh-btn" onclick="location.reload();" title="Refresh">
+        ↻
+    </button>
+
+    <!-- Bootstrap JS -->
+    <script th:src="@{/webjars/jquery/jquery.min.js}"></script>
+    <script th:src="@{/webjars/bootstrap/js/bootstrap.bundle.min.js}"></script>
+    
+    <!-- Auto-refresh every 30 seconds -->
+    <script>
+        setTimeout(function() {
+            location.reload();
+        }, 30000);
+    </script>
+</body>
+</html>

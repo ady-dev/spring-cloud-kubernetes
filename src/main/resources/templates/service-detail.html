@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="'Service: ' + ${serviceName}">Service Details</title>
+    
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/css/bootstrap.min.css}">
+    
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .navbar {
+            background: rgba(255, 255, 255, 0.95) !important;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .container-main {
+            margin-top: 30px;
+        }
+        
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px 15px 0 0 !important;
+            font-weight: 600;
+            padding: 15px 20px;
+        }
+        
+        .instance-card {
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            background-color: white;
+            transition: all 0.3s ease;
+        }
+        
+        .instance-card:hover {
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transform: translateY(-3px);
+        }
+        
+        .metadata-item {
+            padding: 5px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .metadata-item:last-child {
+            border-bottom: none;
+        }
+        
+        .badge-custom {
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-light">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/dashboard">
+                <strong>🔍 Discovery Service</strong>
+            </a>
+            <div class="ms-auto">
+                <a href="/dashboard" class="btn btn-outline-primary">← Back to Dashboard</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container container-main">
+        <div th:if="${error}" class="alert alert-danger">
+            <span th:text="${error}"></span>
+        </div>
+
+        <!-- Service Header -->
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">
+                    <span th:text="${serviceName}"></span>
+                    <span class="badge bg-light text-dark float-end" 
+                          th:text="${instanceCount + ' instance(s)'}">
+                    </span>
+                </h4>
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-0">
+                    Service instances registered in discovery system
+                    <br>
+                    <small th:text="${'Last updated: ' + timestamp}"></small>
+                </p>
+            </div>
+        </div>
+
+        <!-- Instances -->
+        <div th:each="instance, iterStat : ${instances}" class="instance-card">
+            <h5>
+                Instance #<span th:text="${iterStat.count}"></span>
+                <span class="badge bg-success badge-custom float-end">Active</span>
+            </h5>
+            
+            <div class="row mt-3">
+                <div class="col-md-6">
+                    <div class="metadata-item">
+                        <strong>Instance ID:</strong>
+                        <span th:text="${instance.instanceId}" class="float-end text-muted"></span>
+                    </div>
+                    <div class="metadata-item">
+                        <strong>Host:</strong>
+                        <span th:text="${instance.host}" class="float-end text-muted"></span>
+                    </div>
+                    <div class="metadata-item">
+                        <strong>Port:</strong>
+                        <span th:text="${instance.port}" class="float-end text-muted"></span>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="metadata-item">
+                        <strong>URI:</strong>
+                        <a th:href="${instance.uri}" target="_blank" th:text="${instance.uri}"></a>
+                    </div>
+                    <div class="metadata-item">
+                        <strong>Scheme:</strong>
+                        <span th:text="${instance.scheme}" class="float-end text-muted"></span>
+                    </div>
+                    <div class="metadata-item">
+                        <strong>Secure:</strong>
+                        <span th:text="${instance.secure ? 'Yes' : 'No'}" 
+                              class="float-end"
+                              th:classappend="${instance.secure ? 'text-success' : 'text-danger'}">
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Metadata -->
+            <div th:if="${instance.metadata != null and !instance.metadata.isEmpty()}" class="mt-3">
+                <h6>Metadata:</h6>
+                <div class="bg-light p-3 rounded">
+                    <div th:each="entry : ${instance.metadata}" class="metadata-item">
+                        <strong th:text="${entry.key}"></strong>:
+                        <span th:text="${entry.value}" class="float-end text-muted"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div th:if="${instances.isEmpty()}" class="alert alert-info">
+            No instances found for this service.
+        </div>
+    </div>
+
+    <script th:src="@{/webjars/jquery/jquery.min.js}"></script>
+    <script th:src="@{/webjars/bootstrap/js/bootstrap.bundle.min.js}"></script>
+</body>
+</html>

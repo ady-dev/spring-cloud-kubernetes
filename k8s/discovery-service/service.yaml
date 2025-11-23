@@ -1,0 +1,48 @@
+# k8s/discovery-service/service.yaml
+---
+# ClusterIP Service (internal)
+apiVersion: v1
+kind: Service
+metadata:
+  name: discovery-service
+  namespace: adycode-microservices
+  labels:
+    app: discovery-service
+    spring-boot: "true"
+    discovery: "enabled"
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "8080"
+    prometheus.io/path: "/actuator/prometheus"
+spec:
+  type: ClusterIP
+  selector:
+    app: discovery-service
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+      protocol: TCP
+  sessionAffinity: ClientIP
+  sessionAffinityConfig:
+    clientIP:
+      timeoutSeconds: 10800
+
+---
+# Headless Service (for direct pod access)
+apiVersion: v1
+kind: Service
+metadata:
+  name: discovery-service-headless
+  namespace: adycode-microservices
+  labels:
+    app: discovery-service
+spec:
+  clusterIP: None
+  selector:
+    app: discovery-service
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      protocol: TCP

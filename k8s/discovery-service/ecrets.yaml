@@ -1,0 +1,25 @@
+# k8s/discovery-service/secrets.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: discovery-service-secrets
+  namespace: adycode-microservices
+  labels:
+    app: discovery-service
+type: Opaque
+data:
+  # Base64 encoded values
+  # echo -n "your-secret" | base64
+  api-key: eW91ci1hcGkta2V5LWhlcmU=
+  admin-password: YWRtaW4xMjM0NTY=
+
+---
+# Common Secrets (shared)
+apiVersion: v1
+kind: Secret
+metadata:
+  name: common-secrets
+  namespace: adycode-microservices
+type: Opaque
+data:
+  database-password: cGFzc3dvcmQxMjM=
